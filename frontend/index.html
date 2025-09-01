@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Brand Tagline Generator</title>
+    <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+    <div class="container">
+        <h1>🚀 AI Brand Tagline Generator</h1>
+        <p class="subtitle">Create compelling taglines for your brand using AI-powered generation</p>
+        
+        <form id="taglineForm">
+            <div class="form-group">
+                <label for="brandName">Brand Name *</label>
+                <input type="text" id="brandName" name="brandName" required placeholder="Enter your brand name">
+            </div>
+            
+            <div class="form-group">
+                <label for="industry">Industry (Optional)</label>
+                <select id="industry" name="industry">
+                    <option value="">Select Industry</option>
+                    <option value="tech">Technology</option>
+                    <option value="food">Food & Beverage</option>
+                    <option value="fashion">Fashion & Apparel</option>
+                    <option value="health">Health & Wellness</option>
+                    <option value="finance">Finance & Banking</option>
+                    <option value="other">Other</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label for="description">Brand Description (Optional)</label>
+                <textarea id="description" name="description" placeholder="Briefly describe your brand, products, or services..."></textarea>
+            </div>
+            
+            <button type="submit" class="generate-btn" id="generateBtn">
+                ✨ Generate Taglines
+            </button>
+        </form>
+        
+        <div class="loading" id="loading">
+            🤖 AI is crafting your perfect taglines...
+        </div>
+        
+        <div class="error" id="error"></div>
+        
+        <div class="results" id="results">
+            <div class="brand-display" id="brandDisplay"></div>
+            <h3>Generated Taglines:</h3>
+            <div id="taglinesList"></div>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('taglineForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(e.target);
+            const data = {
+                brand_name: formData.get('brandName').trim(),
+                industry: formData.get('industry'),
+                description: formData.get('description').trim()
+            };
+            
+            // Validation
+            if (!data.brand_name) {
+                showError('Please enter a brand name');
+                return;
+            }
+            
+            // UI updates
+            showLoading(true);
+            hideError();
+            hideResults();
+            
+            try {
+                const response = await fetch('/api/generate', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(data)
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    displayResults(result);
+                } else {
+                    showError(result.error || 'Failed to generate taglines');
+                }
+                
+            } catch (error) {
+                console.error('Error:', error);
+                showError('Network error. Please check your connection and try again.');
+            } finally {
+                showLoading(false);
+            }
+        });
+        
+        function showLoading(show) {
+            const loading = document.getElementById('loading');
+            const btn = document.getElementById('generateBtn');
+            
+            if (show) {
+                loading.style.display = 'block';
+                btn.disabled = true;
+                btn.textContent = 'Generating...';
+            } else {
+                loading.style.display = 'none';
+                btn.disabled = false;
+                btn.textContent = '✨ Generate Taglines';
+            }
+        }
+        
+        function showError(message) {
+            const errorDiv = document.getElementById('error');
+            errorDiv.textContent = message;
+            errorDiv.style.display = 'block';
+        }
+        
+        function hideError() {
+            document.getElementById('error').style.display = 'none';
+        }
+        
+        function hideResults() {
+            document.getElementById('results').style.display = 'none';
+        }
+        
+        function displayResults(result) {
+            const resultsDiv = document.getElementById('results');
+            const brandDisplay = document.getElementById('brandDisplay');
+            const taglinesList = document.getElementById('taglinesList');
+            
+            brandDisplay.textContent = `Taglines for "${result.brand_name}"`;
+            
+            taglinesList.innerHTML = '';
+            result.taglines.forEach((tagline, index) => {
+                const taglineDiv = document.createElement('div');
+                taglineDiv.className = 'tagline-item';
+                taglineDiv.textContent = tagline;
+                taglineDiv.onclick = () => copyToClipboard(tagline);
+                taglineDiv.title = 'Click to copy';
+                taglinesList.appendChild(taglineDiv);
+            });
+            
+            resultsDiv.style.display = 'block';
+        }
+        
+        function copyToClipboard(text) {
+            navigator.clipboard.writeText(text).then(() => {
+                // Show a brief feedback
+                const originalTitle = event.target.title;
+                event.target.title = 'Copied!';
+                setTimeout(() => {
+                    event.target.title = originalTitle;
+                }, 1000);
+            });
+        }
+        
+        // Add some fun interactions
+        document.querySelectorAll('input, select, textarea').forEach(element => {
+            element.addEventListener('focus', function() {
+                this.parentElement.style.transform = 'scale(1.02)';
+                this.parentElement.style.transition = 'transform 0.3s ease';
+            });
+            
+            element.addEventListener('blur', function() {
+                this.parentElement.style.transform = 'scale(1)';
+            });
+        });
+    </script>
+</body>
+</html>
